@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>JFT-Basic Multi-Exam Portal</title>
+<style>
+  /* ============================================================
+     DESIGN TOKENS & BASE (Preserving Original Aesthetics)
+     ============================================================ */
+  :root{
+    --navy-950:#0e1830;
+    --navy-900:#152244;
+    --navy-800:#1c2c56;
+    --navy-700:#26386e;
+    --navy-600:#324a8a;
+    --navy-500:#3f5aa6;
+    --crimson:#c0293a;
+    --crimson-dark:#9c1f2e;
+    --crimson-bg:#fbe4e6;
+    --led-green:#7dffb3;
+    --led-red:#ff6b6b;
+    --success:#1e7a4c;
+    --success-bg:#e0f4e9;
+    --bg-app:#eef1f7;
+    --surface:#ffffff;
+    --ink-900:#141826;
+    --ink-700:#3a4256;
+    --ink-500:#6b7387;
+    --ink-400:#98a0b3;
+    --border:#dde2ee;
+    --border-strong:#c5cbdc;
+    --radius-lg:16px;
+    --radius-md:12px;
+    --radius-sm:8px;
+    --shadow-card:0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.06);
+    --shadow-pop:0 8px 30px rgba(15,23,42,.18);
+    --safe-top:env(safe-area-inset-top, 0px);
+    --safe-bottom:env(safe-area-inset-bottom, 0px);
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0;
+    background:var(--bg-app);
+    color:var(--ink-900);
+    overflow-x:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic Medium","Yu Gothic","Noto Sans JP",Meiryo,Arial,sans-serif;
+    font-size:16px;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{ font-family:inherit; }
+  #app{ max-width:640px; margin:0 auto; min-height:100vh; position:relative; background:var(--bg-app); padding-bottom:60px; }
+
+  .hidden{ display:none !important; }
+  ruby{ ruby-position:over; }
+  rt{ font-size:.55em; font-weight:700; color:var(--ink-500); letter-spacing:0; user-select:none; }
+
+  /* ============================================================
+     DASHBOARD / MAIN MENU STYLING (With Custom Branding)
+     ============================================================ */
+  .dashboard{ padding:calc(20px + var(--safe-top)) 16px 30px; animation:fadeIn .3s ease; }
+  .dash-header{ text-align:center; margin-bottom:28px; }
+  .dash-title{ font-size:25px; font-weight:800; color:var(--navy-950); margin:0; letter-spacing:-0.5px; }
+  .dash-branding{ font-size:13px; font-weight:700; color:var(--crimson); margin:3px 0 8px; text-transform:uppercase; letter-spacing:1px; }
+  .dash-subtitle{ font-size:14px; color:var(--ink-700); font-weight:600; background:rgba(63,90,166,0.08); padding:8px 12px; border-radius:8px; display:inline-block; max-width:92%; border-left:3px solid var(--navy-500); line-height:1.4; text-align:left; margin-top:4px; }
+  
+  .section-group{ margin-bottom:24px; }
+  .group-title{ font-size:15px; font-weight:800; color:var(--navy-700); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; padding-left:4px; border-left:4px solid var(--navy-500); }
+  
+  .card-grid{ display:flex; flex-direction:column; gap:12px; }
+  .menu-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:16px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; box-shadow:var(--shadow-card); transition:transform .15s ease, border-color .15s ease; text-align:left; width:100%; }
+  .menu-card:active{ transform:scale(.98); }
+  .menu-card:hover{ border-color:var(--navy-500); }
+  .card-info{ flex:1; }
+  .card-name{ font-size:17px; font-weight:700; color:var(--navy-950); margin-bottom:2px; }
+  .card-desc{ font-size:13px; color:var(--ink-500); line-height:1.4; }
+  .card-arrow{ font-size:20px; color:var(--ink-400); font-weight:700; margin-left:12px; }
+
+  /* ============================================================
+     EXAM & TOP STICKY BAR
+     ============================================================ */
+  .exam-header{ position:sticky; top:0; z-index:30; background:var(--navy-950); padding:calc(10px + var(--safe-top)) 16px 12px; box-shadow:0 4px 18px rgba(14,24,48,.28); }
+  .header-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .brand{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .brand-dot{ width:9px; height:9px; border-radius:50%; background:var(--crimson); flex:none; box-shadow:0 0 0 3px rgba(192,41,58,.25); }
+  .brand-text{ color:#f2f4fa; font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand-sub{ color:var(--ink-400); font-size:10px; font-weight:500; text-transform:uppercase; }
+
+  .timer-pill{ flex:none; background:var(--navy-900); border:1px solid var(--navy-700); border-radius:10px; padding:6px 12px; text-align:center; min-width:88px; }
+  .timer-label{ font-size:8.5px; letter-spacing:1px; text-transform:uppercase; color:var(--ink-400); font-weight:700; margin-bottom:1px; }
+  .timer-value{ font-family:ui-monospace,"SF Mono",monospace; font-size:20px; font-weight:700; color:var(--led-green); }
+  .timer-pill.is-warning .timer-value{ color:var(--led-red); }
+
+  .progress-track{ margin-top:12px; height:6px; border-radius:4px; background:var(--navy-800); overflow:hidden; }
+  .progress-fill{ height:100%; border-radius:4px; background:linear-gradient(90deg,#3f5aa6,#7dffb3); width:0%; transition:width .35s ease; }
+
+  .meta-row{ margin-top:8px; display:flex; align-items:center; justify-content:space-between; }
+  .page-dots{ display:flex; gap:6px; flex-wrap:wrap; }
+  .page-dot{ width:22px; height:6px; border-radius:3px; background:var(--navy-700); border:none; padding:0; cursor:pointer; margin-bottom:4px; }
+  .page-dot.is-current{ background:var(--led-green); }
+  .page-dot.is-complete{ background:var(--navy-500); }
+  .answered-count{ font-size:11.5px; font-weight:600; color:var(--ink-400); }
+
+  /* ============================================================
+     QUESTION & LAYOUT COMPONENTS
+     ============================================================ */
+  .question-list{ padding:18px 16px 12px; display:flex; flex-direction:column; gap:14px; animation:fadeIn .3s ease; }
+  @keyframes fadeIn{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:translateY(0);} }
+
+  .section-label-row{ display:flex; align-items:center; gap:8px; margin:4px 2px -2px; }
+  .section-pill{ font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; background:var(--navy-900); color:#fff; }
+  .section-pill.tone-vocab{ background:var(--navy-800); }
+  .section-pill.tone-expr{ background:var(--navy-600); }
+  .section-pill.tone-reading{ background:var(--crimson); }
+
+  .passage-card{ background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--crimson); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); overflow:hidden; margin-bottom:8px; }
+  .passage-body{ padding:16px 18px 14px; border-bottom:1px dashed var(--border-strong); background:#fbfbfd; }
+  .passage-heading{ font-size:11px; font-weight:800; color:var(--crimson-dark); margin-bottom:6px; text-transform:uppercase; }
+  .passage-text{ font-size:15.5px; color:var(--ink-900); white-space:pre-line; line-height:2; }
+  .passage-questions .question-card{ border:none; border-radius:0; box-shadow:none; border-top:1px solid var(--border); margin-bottom:0; }
+
+  .question-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); padding:16px 16px 14px; margin-bottom:8px; }
+  .question-head{ display:flex; align-items:flex-start; gap:10px; margin-bottom:12px; }
+  .q-number{ flex:none; width:28px; height:28px; border-radius:8px; background:var(--navy-950); color:#fff; font-size:12.5px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .q-text{ font-size:16px; font-weight:600; color:var(--ink-900); padding-top:3px; line-height:1.8; }
+
+  .q-image-frame{ background:linear-gradient(180deg,#eef1f7,#e4e9f3); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px 10px 10px; margin:0 0 12px; display:flex; align-items:center; justify-content:center; }
+  .q-image-frame svg{ width:100%; max-width:220px; height:auto; display:block; }
+
+  .choice-list{ display:flex; flex-direction:column; gap:9px; }
+  .choice-row{ display:flex; align-items:center; gap:12px; width:100%; background:var(--surface); border:1.5px solid var(--border-strong); border-radius:var(--radius-md); padding:11px 13px; min-height:50px; text-align:left; cursor:pointer; font-size:15.5px; color:var(--ink-900); }
+  .choice-letter{ flex:none; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--border-strong); display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; color:var(--ink-500); }
+  .choice-row.is-selected{ border-color:var(--navy-800); background:#f2f4fc; }
+  .choice-row.is-selected .choice-letter{ background:var(--navy-950); border-color:var(--navy-950); color:#fff; }
+  .choice-label{ flex:1; }
+
+  /* ============================================================
+     FOOTER CONFIGURATIONS
+     ============================================================ */
+  .exam-footer{ position:sticky; bottom:0; z-index:40; background:var(--surface); border-top:1px solid var(--border); padding:12px 16px calc(12px + var(--safe-bottom)); display:flex; gap:10px; box-shadow:0 -6px 20px rgba(15,23,42,.06); }
+  .btn{ flex:1; border:none; border-radius:12px; padding:14px 16px; font-size:15.5px; font-weight:700; cursor:pointer; min-height:50px; transition:transform .1s ease; }
+  .btn:active{ transform:scale(.98); }
+  .btn-secondary{ background:#eef1f7; color:var(--ink-700); border:1.5px solid var(--border-strong); flex:0 0 34%; }
+  .btn-primary{ background:var(--navy-950); color:#fff; }
+  .btn-submit{ background:var(--crimson); color:#fff; }
+  .btn-quit{ background:#eef1f7; color:var(--crimson); border:1.5px solid var(--border-strong); }
+
+  /* ============================================================
+     RESULTS MODULES (Identical to reference system)
+     ============================================================ */
+  .results-header{ background:var(--navy-950); padding:calc(22px + var(--safe-top)) 20px 26px; text-align:center; }
+  .results-eyebrow{ color:var(--ink-400); font-size:11px; font-weight:700; text-transform:uppercase; margin-bottom:14px; letter-spacing:1.2px; }
+  .score-ring-wrap{ position:relative; width:168px; height:168px; margin:0 auto; }
+  .score-ring-wrap svg{ transform:rotate(-90deg); }
+  .score-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .score-percent{ font-size:36px; font-weight:800; color:#fff; line-height:1; }
+  .score-percent-sign{ font-size:17px; font-weight:700; color:var(--ink-400); }
+  .score-caption{ font-size:11px; color:var(--ink-400); margin-top:4px; }
+  .status-badge{ display:inline-block; margin-top:16px; padding:7px 22px; border-radius:20px; font-size:14px; font-weight:800; letter-spacing:1.5px; }
+  .status-badge.pass{ background:var(--led-green); color:#0b3d24; }
+  .status-badge.fail{ background:var(--led-red); color:#3d0b0b; }
+
+  .stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:16px; margin-top:16px; }
+  .stat-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:12px 8px; text-align:center; box-shadow:var(--shadow-card); }
+  .stat-value{ font-size:21px; font-weight:800; }
+  .stat-value.tone-correct{ color:var(--success); }
+  .stat-value.tone-incorrect{ color:var(--crimson-dark); }
+  .stat-label{ font-size:10.5px; color:var(--ink-500); margin-top:2px; }
+
+  .review-toolbar{ padding:16px 16px 6px; font-size:16px; font-weight:800; color:var(--navy-950); }
+  .filter-row{ display:flex; gap:6px; padding:0 16px 12px; overflow-x:auto; }
+  .filter-chip{ flex:none; font-size:12.5px; font-weight:700; padding:7px 13px; border-radius:20px; border:1.5px solid var(--border-strong); background:var(--surface); color:var(--ink-700); cursor:pointer; }
+  .filter-chip.is-active{ background:var(--navy-950); border-color:var(--navy-950); color:#fff; }
+
+  .review-list{ padding:0 16px 28px; display:flex; flex-direction:column; gap:14px; }
+  .review-passage-card{ background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--crimson); border-radius:var(--radius-lg); overflow:hidden; }
+  .review-passage-card .review-card{ border:none; border-radius:0; box-shadow:none; border-top:1px solid var(--border); }
+  .review-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:15px 16px; box-shadow:var(--shadow-card); }
+  .review-head{ display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; }
+  .review-qnum{ flex:none; width:26px; height:26px; border-radius:7px; background:var(--navy-950); color:#fff; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .review-qtext{ flex:1; font-size:15px; font-weight:600; padding-top:2px; line-height:1.8; }
+  .verdict-badge{ flex:none; font-size:11px; font-weight:800; padding:4px 9px; border-radius:20px; }
+  .verdict-badge.correct{ background:var(--success-bg); color:var(--success); }
+  .verdict-badge.incorrect{ background:var(--crimson-bg); color:var(--crimson-dark); }
+
+  .review-choice{ display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; border:1.5px solid var(--border); font-size:14.5px; margin-bottom:7px; }
+  .review-choice.correct-answer{ background:var(--success-bg); border-color:#a9dfc0; color:#0f4b2c; font-weight:700; }
+  .review-choice.correct-answer .choice-letter{ background:var(--success); border-color:var(--success); color:#fff; }
+  .review-choice.wrong-answer{ background:var(--crimson-bg); border-color:#eeb3ba; color:#7c1521; font-weight:700; }
+  .review-choice.wrong-answer .choice-letter{ background:var(--crimson); border-color:var(--crimson); color:#fff; }
+  .review-tag{ margin-left:auto; font-size:11px; font-weight:800; }
+
+  .results-footer{ padding:6px 16px 30px; display:flex; gap:10px; }
+  
+  /* Modal Overlay */
+  .modal-overlay{ position:fixed; inset:0; z-index:100; background:rgba(10,14,28,.55); display:flex; align-items:flex-end; justify-content:center; }
+  @media (min-width:520px){ .modal-overlay{ align-items:center; } }
+  .modal-card{ width:100%; max-width:440px; background:var(--surface); border-radius:18px 18px 0 0; padding:22px 20px calc(20px + var(--safe-bottom)); box-shadow:var(--shadow-pop); }
+  @media (min-width:520px){ .modal-card{ border-radius:18px; margin:0 16px; } }
+  .modal-title{ font-size:17px; font-weight:800; margin-bottom:6px; }
+  .modal-body{ font-size:14.5px; color:var(--ink-500); line-height:1.6; margin-bottom:18px; }
+  .modal-actions{ display:flex; gap:10px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ======================= SCREEN 1: DASHBOARD ======================= -->
+  <div id="dashboard-screen" class="dashboard">
+    <div class="dash-header">
+      <h1 class="dash-title">JFT-Basic & N5 Simulated Exam</h1>
+      <div class="dash-branding">made by Loveson</div>
+      <div class="dash-subtitle">✨ <strong> がんばってください！ (Do your best!) </strong> Every mistake is a step forward in mastering Japanese. Keep practicing, stay focused, and you will absolutely crush your N5 board exam! You've got this! 🚀</div>
+    </div>
+
+    <!-- Section A: Full JFT Basic Exams -->
+    <div class="section-group">
+      <div class="group-title">JFT-Basic 模擬試験 (Full Mock Exams)</div>
+      <div class="card-grid">
+        <button type="button" class="menu-card" onclick="launchQuiz('jft', 'set1', 45, 10, 60)">
+          <div class="card-info">
+            <div class="card-name">JFT-Basic Practice Exam - Set 1</div>
+            <div class="card-desc">Standard 60 questions. Multi-page layout covering all skills. (45 Mins)</div>
+          </div>
+          <span class="card-arrow">➔</span>
+        </button>
+        <button type="button" class="menu-card" onclick="launchQuiz('jft', 'set2', 45, 10, 60)">
+          <div class="card-info">
+            <div class="card-name">JFT-Basic Practice Exam - Set 2</div>
+            <div class="card-desc">Alternative variant. Fresh questions aligned with board expectations. (45 Mins)</div>
+          </div>
+          <span class="card-arrow">➔</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Section B: Kanji Recognition Drills -->
+    <div class="section-group">
+      <div class="group-title">漢字テスト (Kanji Recognition Drills)</div>
+      <div class="card-grid">
+        <button type="button" class="menu-card" onclick="launchQuiz('kanji', 'set1', 15, 30, 30)">
+          <div class="card-info">
+            <div class="card-name">Kanji Identification - Set 1</div>
+            <div class="card-desc">30 focused recognition questions targeted directly at vocabulary list items. (15 Mins)</div>
+          </div>
+          <span class="card-arrow">➔</span>
+        </button>
+        <button type="button" class="menu-card" onclick="launchQuiz('kanji', 'set2', 15, 30, 30)">
+          <div class="card-info">
+            <div class="card-name">Kanji Identification - Set 2</div>
+            <div class="card-desc">30 rapid-fire vocabulary readings mapped to fundamental N5 requirements. (15 Mins)</div>
+          </div>
+          <span class="card-arrow">➔</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Section C: Long Reading Paragraph Comprehension -->
+    <div class="section-group">
+      <div class="group-title">読解テスト (Reading Comprehension Blocks)</div>
+      <div class="card-grid">
+        <button type="button" class="menu-card" onclick="launchQuiz('reading', 'set1', 20, 5, 5)">
+          <div class="card-info">
+            <div class="card-name">Reading Comprehension - Set 1</div>
+            <div class="card-desc">Multi-paragraph contextual analysis reading block with linked evaluations. (20 Mins)</div>
+          </div>
+          <span class="card-arrow">➔</span>
+        </button>
+        <button type="button" class="menu-card" onclick="launchQuiz('reading', 'set2', 20, 5, 5)">
+          <div class="card-info">
+            <div class="card-name">Reading Comprehension - Set 2</div>
+            <div class="card-desc">Advanced multi-paragraph transactional reading and informative notices. (20 Mins)</div>
+          </div>
+          <span class="card-arrow">➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= SCREEN 2: ACTIVE EXAM SCREEN ======================= -->
+  <div id="exam-screen" class="hidden">
+    <header class="exam-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <div>
+            <div class="brand-text" id="exam-title-text">JFT-Basic 模擬試験</div>
+            <div class="brand-sub" id="exam-subtitle-text">Practice Exam</div>
+          </div>
+        </div>
+        <div class="timer-pill" id="timer-pill">
+          <div class="timer-label">Time Left</div>
+          <div class="timer-value" id="timer-value">45:00</div>
+        </div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="meta-row">
+        <div class="page-dots" id="page-dots"></div>
+        <div class="answered-count" id="answered-count">0/60 Questions</div>
+      </div>
+    </header>
+
+    <main class="question-list" id="question-list"></main>
+
+    <footer class="exam-footer">
+      <button class="btn btn-quit" id="quit-btn" onclick="confirmQuit()">Quit</button>
+      <button class="btn btn-secondary" id="prev-btn">Previous</button>
+      <button class="btn btn-primary" id="next-btn">Next</button>
+      <button class="btn btn-submit hidden" id="submit-btn">Submit Test</button>
+    </footer>
+  </div>
+
+  <!-- ======================= SCREEN 3: RESULTS SCREEN ======================= -->
+  <div id="results-screen" class="hidden">
+    <div class="results-header">
+      <div class="results-eyebrow">Evaluation Result</div>
+      <div class="score-ring-wrap">
+        <svg width="168" height="168" viewBox="0 0 168 168">
+          <circle cx="84" cy="84" r="72" fill="none" stroke="#26386e" stroke-width="14"/>
+          <circle id="score-ring" cx="84" cy="84" r="72" fill="none" stroke="#7dffb3" stroke-width="14" stroke-linecap="round" stroke-dasharray="452" stroke-dashoffset="452"/>
+        </svg>
+        <div class="score-center">
+          <div><span class="score-percent" id="score-percent">0</span><span class="score-percent-sign">%</span></div>
+          <div class="score-caption" id="score-caption">0 / 60 correct</div>
+        </div>
+      </div>
+      <div class="status-badge" id="status-badge">—</div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-value tone-correct" id="stat-correct">0</div>
+        <div class="stat-label">CORRECT</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value tone-incorrect" id="stat-incorrect">0</div>
+        <div class="stat-label">INCORRECT</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-score">0%</div>
+        <div class="stat-label">SCORE</div>
+      </div>
+    </div>
+
+    <div class="review-toolbar">Detailed Answer Review</div>
+    <div class="filter-row" id="filter-chip-row"></div>
+
+    <div class="review-list" id="review-list"></div>
+
+    <div class="results-footer">
+      <button class="btn btn-primary" onclick="returnToDashboard()">Return to Dashboard</button>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+</div>
+
+<script>
+/* ================================================================
+   APPLICATION POOLS & ENGINE ARCHITECTURE
+   ================================================================ */
+
+function fg(kanji, reading){
+  return `<ruby>${kanji}<rt>${reading}</rt></ruby>`;
+}
+
+const ICONS = {
+  station: `<svg viewBox="0 0 200 140"><line x1="60" y1="40" x2="60" y2="100" stroke="#26386e" stroke-width="6"/><line x1="140" y1="40" x2="140" y2="100" stroke="#26386e" stroke-width="6"/><rect x="38" y="18" width="124" height="36" rx="5" fill="#152244"/><rect x="46" y="25" width="108" height="22" rx="2" fill="#ffffff"/><line x1="58" y1="36" x2="142" y2="36" stroke="#c0293a" stroke-width="3"/><rect x="20" y="100" width="160" height="10" rx="2" fill="#98a0b3"/><line x1="0" y1="123" x2="200" y2="123" stroke="#324a8a" stroke-width="4"/></svg>`,
+  umbrella: `<svg viewBox="0 0 200 140"><path d="M20 72 Q100 8 180 72 Q160 58 140 72 Q120 58 100 72 Q80 58 60 72 Z" fill="#26386e" stroke="#152244" stroke-width="4"/><line x1="100" y1="70" x2="100" y2="122" stroke="#152244" stroke-width="6"/><path d="M100 122 q0 15 15 15" fill="none" stroke="#152244" stroke-width="6"/></svg>`,
+  apple: `<svg viewBox="0 0 200 140"><path d="M100 52 C68 36 36 58 38 90 C40 118 66 132 87 124 C94 121 106 121 113 124 C134 132 160 118 162 90 C164 58 132 36 100 52 Z" fill="#c0293a"/><path d="M99 52 C97 36 101 26 114 19" fill="none" stroke="#3a4256" stroke-width="5"/></svg>`,
+  book: `<svg viewBox="0 0 200 140"><path d="M28 30 Q64 19 100 32 L100 112 Q64 99 28 110 Z" fill="#ffffff" stroke="#152244" stroke-width="5"/><path d="M172 30 Q136 19 100 32 L100 112 Q136 99 172 110 Z" fill="#ffffff" stroke="#152244" stroke-width="5"/></svg>`,
+  hospital: `<svg viewBox="0 0 200 140"><rect x="40" y="52" width="120" height="66" fill="#ffffff" stroke="#152244" stroke-width="5"/><polygon points="40,52 100,22 160,52" fill="#26386e"/><rect x="92" y="30" width="16" height="34" fill="#c0293a"/><rect x="83" y="39" width="34" height="16" fill="#c0293a"/></svg>`,
+  sun: `<svg viewBox="0 0 200 140"><circle cx="100" cy="70" r="28" fill="#c0293a"/><line x1="100" y1="25" x2="100" y2="10" stroke="#c0293a" stroke-width="4"/><line x1="100" y1="115" x2="100" y2="130" stroke="#c0293a" stroke-width="4"/><line x1="55" y1="70" x2="40" y2="70" stroke="#c0293a" stroke-width="4"/><line x1="160" y1="70" x2="145" y2="70" stroke="#c0293a" stroke-width="4"/></svg>`,
+  water: `<svg viewBox="0 0 200 140"><path d="M70 110 L130 110 L120 40 L80 40 Z" fill="none" stroke="#152244" stroke-width="5"/><path d="M73 105 L127 105 L122 65 L78 65 Z" fill="#3f5aa6"/></svg>`,
+  fish: `<svg viewBox="0 0 200 140"><path d="M40 70 C70 40, 130 40, 160 70 C130 100, 70 100, 40 70 Z" fill="#3f5aa6" stroke="#152244" stroke-width="3"/><polygon points="160,70 185,50 185,90" fill="#3f5aa6" stroke="#152244" stroke-width="3"/><circle cx="65" cy="65" r="4" fill="#ffffff"/></svg>`,
+  car: `<svg viewBox="0 0 200 140"><path d="M40 90 L45 65 L70 45 L130 45 L155 65 L160 90 Z" fill="#26386e"/><rect x="30" y="75" width="140" height="20" rx="5" fill="#26386e"/><circle cx="60" cy="100" r="14" fill="#141826"/><circle cx="140" cy="100" r="14" fill="#141826"/></svg>`,
+  clock: `<svg viewBox="0 0 200 140"><circle cx="100" cy="70" r="40" fill="#ffffff" stroke="#152244" stroke-width="5"/><path d="M100 40 L100 70 L125 70" fill="none" stroke="#c0293a" stroke-width="4" stroke-linecap="round"/></svg>`,
+  airplane: `<svg viewBox="0 0 200 140"><path d="M30 70 L80 65 L110 20 L130 20 L115 65 L160 70 L175 55 L185 55 L180 70 L185 85 L175 85 L160 70 L115 75 L130 120 L110 120 L80 75 Z" fill="#26386e"/></svg>`,
+  cat: `<svg viewBox="0 0 200 140"><path d="M60 110 C60 70 140 70 140 110 Z" fill="#3a4256"/><polygon points="70,80 60,50 85,70" fill="#3a4256"/><polygon points="130,80 140,50 115,70" fill="#3a4256"/><circle cx="85" cy="90" r="4" fill="#fff"/><circle cx="115" cy="90" r="4" fill="#fff"/></svg>`
+};
+
+const PASSAGES = {
+  p1: { heading: `お${fg("知","し")}らせ（${fg("会社","かいしゃ")}）`, text: `${fg("今週","こんしゅう")}の${fg("金曜日","きんようび")}、${fg("休憩室","きゅうけいしつ")}のそうじをします。${fg("午後","ごご")}3${fg("時","じ")}から4${fg("時","じ")}までです。${fg("休憩室","きゅうけいしつ")}は${fg("使","つか")}えません。ほかの${fg("部屋","へや")}で${fg("休","やす")}んでください。\nなお、そうじの${fg("時間","じかん")}中は大きな${fg("音","おと")}がでますから、2${fg("階","かい")}の${fg("会議室","かいぎしつ")}も使うことができません。${fg("質問","しつもん")}がある方は、${fg("前日","ぜんじつ")}までにやまださんへ話してください。` },
+  p2: { heading: "メール", text: `やまださん\n\nあした、うちへ${fg("来","き")}てください。${fg("7時","しちじ")}から パーティーをします。${fg("飲","の")}み${fg("物","もの")}を${fg("持","も")}ってきてください。\nたなかさんは${fg("料理","りょうり")}を${fg("作","つく")}ってくれます。ジョンさんも${fg("遅","おそ")}くから来ますから、みんなでたのしく${fg("話","はな")}しましょう。もし${fg("時間","じかん")}に${fg("遅","おそ")}れるときは、わたしに${fg("電話","でんわ")}をしてください。\n\nたなか` },
+  p3: { heading: `お${fg("知","し")}らせ（スーパー）`, text: `スーパーからのお${fg("知","し")}らせ\n\n${fg("12月","じゅうにがつ")}${fg("31日","さんじゅういちにち")}と${fg("1月","いちがつ")}${fg("1日","ついたち")}は${fg("休","やす")}みです。${fg("1月","いちがつ")}${fg("2日","ふつか")}から、いつもの${fg("時間","じかん")}に${fg("開","ひら")}きます。\nただし、2日と3日は${fg("夜","よる")}6${fg("時","じ")}に${fg("閉","し")}まりますから${fg("注意","ちゅうい")}してください。${fg("4日","よっか")}からは${fg("通常通り","つうじょうどおり")}${fg("夜","よる")}9${fg("時","じ")}まで${fg("営業","えいぎょう")}いたします。今年もよろしくおねがいします。` },
+  p4: { heading: `ごみのお${fg("知","し")}らせ`, text: `もえるごみ：${fg("月曜日","げつようび")}と${fg("木曜日","もくようび")}\nもえないごみ：${fg("第一","だいいち")}${fg("水曜日","すいようび")}\n\nごみは${fg("朝","あさ")}${fg("8時","はちじ")}までに${fg("出","だ")}してください。\n${fg("最近","さいきん")}、時間をまもらない人が${fg("多","おお")}いです。前の日の夜にゴミを出すことは絶対にやめてください。また、ごみはきれいに${fg("分別","ぶんべつ")}して、指定された袋を使って出してください。` },
+  p5: { heading: `お${fg("知","し")}らせ（${fg("図書館","としょかん")}）`, text: `${fg("新","あたら")}しい${fg("図書館","としょかん")}は${fg("来月","らいげつ")}の${fg("月曜日","げつようび")}から${fg("使","つか")}えます。${fg("開","あ")}く${fg("時間","じかん")}は${fg("朝","あさ")}9${fg("時","じ")}から${fg("夜","よる")}7${fg("時","じ")}までです。${fg("日曜日","にちようび")}はお${fg("休","やす")}みです。\n新しい図書館では、たくさんの${fg("本","ほん")}や${fg("外国","がいこく")}の${fg("新聞","しんぶん")}を読むことができます。パソコンを使うことができる${fg("部屋","へや")}もありますが、使うときは受付の${fg("人","ひと")}に名前を教えてカードをもらってください。` },
+  p6: { heading: "メール（ともだち）", text: `ジョンさん\n\n${fg("来週","らいしゅう")}の${fg("土曜日","どようび")}に${fg("一緒","いっしょ")}に${fg("映画","えいが")}を${fg("見","み")}に行きませんか。おもしろい${fg("日本","にほん")}の${fg("映画","えいが")}があります。1${fg("時","じ")}に${fg("駅","えき")}の${fg("前","まえ")}で${fg("待","ま")}っています。\nもしその時間がだめなら、2時の映画もありますから教えてください。映画のあとは近くの${fg("食堂","しょくどう")}でおいしいラーメンを食べましょう。お返事を楽しみにしています。\n\nアミン` },
+  p_long1: { heading: `${fg("趣味","しゅみ")}の${fg("作文","さくぶん")}`, text: `わたしの${fg("趣味","しゅみ")}は${fg("旅行","りょこう")}です。${fg("来月","らいげつ")}の${fg("週末","しゅうまつ")}、ともだちと${fg("京都","きょうと")}へ行きます。京都はきれいな${fg("場所","ばしょ")}がたくさんありますから、とても${fg("好","す")}きです。${fg("新幹線","しんかんせん")}で行きます。${fg("少","すこ")}し${fg("忙","いそが")}しいですが、たくさん${fg("写真","しゃしん")}を${fg("撮","と")}りたいです。\n\n京都には有名なお寺や古い${fg("店","みせ")}がたくさんあります。着物をきて歩くこともできるそうですから、とてもワクワクしています。おみやげには有名なお菓子を買って、${fg("家族","かぞく")}や会社の${fg("人","ひと")}にあげたいと思っています。写真をたくさん撮ったら、ブログにアップしますので、ぜひ見てくださいね。` },
+  p_long2: { heading: `わたしの${fg("仕事","しごと")}`, text: `わたしは${fg("食堂","しょくどう")}で${fg("仕事","しごと")}をしています。まいにちとても${fg("大変","たいへん")}ですが、${fg("店","みせ")}の${fg("人","ひと")}がみんな${fg("親切","しんせつ")}ですから大丈夫です。この${fg("店","みせ")}にはおいしい${fg("魚","さかな")}の${fg("料理","りょうり")}があります。${fg("多","おお")}くの${fg("外国人","がいこくじん")}が${fg("食事","しょくじ")}に${fg("来","き")}ます。\n\n朝は8時に店にきて、${fg("掃除","そうじ")}や料理の${fg("準備","じゅんび")}をします。昼の12時から2時まではとても忙しいです。時々お客さんと日本語で${fg("話","はな")}します。日本語の${fg("勉強","べんきょう")}になりますからとても楽しいです。将来は、自分で小さな日本の料理の店を作ることがわたしの${fg("夢","ゆめ")}です。` }
+};
+
+const SECTIONS = {
+  vocab:   { label:"文字と語彙", tone:"tone-vocab" },
+  picture: { label:"語彙（絵）", tone:"tone-vocab" },
+  expr:    { label:"会話と表現", tone:"tone-expr" },
+  reading: { label:"読解",      tone:"tone-reading" },
+  kanji:   { label:"漢字判定",  tone:"tone-vocab" }
+};
+
+/* ================================================================
+   EXAM MASTER DATA CONTEXTUALIZATION
+   ================================================================ */
+const EXAM_POOLS = {
+  jft: {
+    set1: [
+      { id:1, section:"vocab", question: "「週末」の読み方はどれですか。", choices:["しゅうまつ","すえまつ","しゅま","しゅんまつ"] },
+      { id:2, section:"vocab", question: "「旅行」の読み方はどれですか。", choices:["りょこう","りょくう","りこお","りょこ"] },
+      { id:3, section:"vocab", question: "「忙しい」の読み方はどれですか。", choices:["いそがしい","いそがじい","おそがしい","わすらしい"] },
+      { id:4, section:"vocab", question: "「場所」の読み方はどれですか。", choices:["ばしょ","じょしょ","ばじょ","ぱしょ"] },
+      { id:5, section:"vocab", question: "「好き」の読み方はどれですか。", choices:["すき","とき","だき","こうki"] },
+      { id:6, section:"vocab", question: "「店」の読み方はどれですか。", choices:["みせ","てん","まち","へや"] },
+      { id:7, section:"vocab", question: "「食堂」の読み方はどれですか。", choices:["しょくどう","しょくとう","しょど","くどう"] },
+      { id:8, section:"vocab", question: "「本当」の読み方はどれですか。", choices:["ほんとう","ほんど","ぽんとう","ほんとお"] },
+      { id:9, section:"vocab", question: "「来月」の読み方はどれですか。", choices:["らいげつ","きげつ","こげつ","らいがつ"] },
+      { id:10, section:"vocab", question: "「大変」の読み方はどれですか。", choices:["たいへん","だいへん","たいぺん","おおかわり"] },
+      { id:11, section:"vocab", question: "「試験」の読み方はどれですか。", choices:["しけん","しっけん","じけん","めけん"] },
+      { id:12, section:"vocab", question: "「漢字」の読み方はどれですか。", choices:["かんじ","からじ","かんち","ほんじ"] },
+      { id:13, section:"vocab", question: "「上手」の読み方はどれですか。", choices:["じょうず","うわて","かみて","じょず"] },
+      { id:14, section:"vocab", question: "「仕事」の読み方はどれですか。", choices:["しごと","つかごと","しこと","じごと"] },
+      { id:15, section:"vocab", question: "「寒い」の読み方はどれですか。", choices:["さむい","あつい","すずしい","つめたい"] },
+      { id:16, section:"picture", question:"これは なんの えですか。", image:ICONS.station, choices:["えき","がっこう","びょういん","こうえん"] },
+      { id:17, section:"picture", question:"これは なんの えですか。", image:ICONS.umbrella, choices:["かさ","ぼうし","めがね","とけい"] },
+      { id:18, section:"picture", question:"これは なんの えですか。", image:ICONS.apple, choices:["りんご","ぱん","たまご","にく"] },
+      { id:19, section:"picture", question:"これは なんの えですか。", image:ICONS.book, choices:["ほん","しんぶん","てがみ","ざっし"] },
+      { id:20, section:"picture", question:"これは なんの えですか。", image:ICONS.hospital, choices:["びょういん","がっこう","ぎんこう","ゆうびんきょく"] },
+      { id:21, section:"picture", question:`きょうは ${fg("天気","てんき")}が いいです。`, image:ICONS.sun, choices:["はれ","あめ","ゆき","くもり"] },
+      { id:22, section:"picture", question:`これは なんですか。お茶や つめたい＿＿＿。`, image:ICONS.water, choices:["のみもの","たべもの","おかし","おにく"] },
+      { id:23, section:"picture", question:"これは なんの えですか。", image:ICONS.fish, choices:["さかな","ねこ","いぬ","とり"] },
+      { id:24, section:"picture", question:`あそこに ＿＿＿が とまっています。`, image:ICONS.car, choices:["くるま","でんしゃ","じてんしゃ","ひこうき"] },
+      { id:25, section:"expr", question:"「わたし＿＿＿ がっこうへ いきます。」", choices:["は","を","に","で"] },
+      { id:26, section:"expr", question:"「まいにち でんしゃ＿＿＿ かいしゃへ いきます。」", choices:["で","に","を","へ"] },
+      { id:27, section:"expr", question:"「7じ＿＿＿ おきます。」", choices:["に","で","と","の"] },
+      { id:28, section:"expr", question:"「テーブルの うえ＿＿＿ ほんが あります。」", choices:["に","へ","と","を"] },
+      { id:29, section:"expr", question:"「あした ともだち＿＿＿ あいます。」", choices:["に","を","は","が"] },
+      { id:30, section:"expr", question:"「にほんご＿＿＿ すこし わかります。」", choices:["が","を","に","で"] },
+      { id:31, section:"expr", question:`はじめて${fg("会","あ")}った${fg("人","ひと")}に、${fg("何","なん")}と${fg("言","い")}いますか。`, choices:["はじめまして","さようなら","いただきます","おやすみなさい"] },
+      { id:32, section:"expr", question: "「まど を あけて＿＿＿。」", choices:["ください","ました","ません","たい"] },
+      { id:33, section:"expr", question:`コンビニで「ふくろは いりますか。」と${fg("聞","き")}かれました。いらないとき何と言いますか。`, choices:["いいえ、いりません","はい、おねがいします","いくらですか","ごちそうさま"] },
+      { id:34, section:"expr", question:`レストランで${fg("注文","ちゅうもん")}するとき、${fg("何","なん")}と言いますか。`, choices:["これ、おねがいします","いってきます","ただいま","ごめんなさい"] },
+      { id:35, section:"expr", question:`${fg("日曜日","にちようび")}に ${fg("友達","ともだち")}の うちへ 遊びに ＿＿＿。`, choices:["いきました","のみました","よみました","ひきました"] },
+      { id:36, section:"expr", question: "「きのうは とても ＿＿＿です。」", choices:["さむかった","さむい","さむくない","さむいだった"] },
+      { id:37, section:"expr", question: "あそこに おとこの ひと＿＿＿ います。", choices:["Sample","を","に","へ"].map((x,i)=>i===0?"が":x) },
+      { id:38, section:"expr", question: "「コーヒー と こうちゃ と、どちら＿＿＿ すきですか。」", choices:["が","の","へ","に"] },
+      { id:39, section:"expr", question: "きのう、デパート＿＿＿ かいものを しました。", choices:["で","に","を","へ"] },
+      { id:40, section:"expr", question: "「ゆうべは どこへも ＿＿＿。」", choices:["いきませんでした","いきます","いきました","いきません"] },
+      { id:41, section:"expr", question: "この かばんは ＿＿＿ですか。「3000えんです。」", choices:["いくら","どこ","いつ","だれ"] },
+      { id:42, section:"expr", question: "きょうは すこし ＿＿＿ですね。クーラーを つけましょう。", choices:["あつい","あつかった","さむい","さむかった"] },
+      { id:43, section:"expr", question: "「あしたの あさ、いっしょに テニスを ＿＿＿。」「いいですね。」", choices:["しませんか","しました","しません","したくない"] },
+      { id:44, section:"expr", question: "「おなかが いたいですか。＿＿＿ 病院へ いってください。」", choices:["すぐ","あまり","とても","ずっと"] },
+      { id:45, section:"expr", question: "あの くるまの なかに ＿＿＿が いますか。", choices:["だれ","なに","どこ","いつ"] },
+      { id:46, section:"expr", question: "つくえの うえに ペン＿＿＿ ノートなどが あります。", choices:["や","を","に","は"] },
+      { id:47, section:"expr", question: "「おとうとは ピアノが ＿＿＿です。」", choices:["じょうず","うれしい","ほしい","にがて"] },
+      { id:48, section:"expr", question: "おとうさんは まいにち しんぶんを ＿＿＿から 会社へ いきます。", choices:["よんで","よむ","よんだ","よみ"] },
+      { id:49, section:"expr", question: "「あしたは テストが ありますから、きょうは ＿＿＿ べんきょうします。」", choices:["たくさん","あまり","ぜんぜん","すこし"] },
+      { id:50, section:"expr", question: "エレベーター＿＿＿ 5かいへ あがります。", choices:["で","に","を","から"] },
+      { id:51, section:"reading", passageId:"p1", question:"そうじは、いつですか。", choices:["金曜日の午後","月曜日の朝","土曜日","毎日"] },
+      { id:52, section:"reading", passageId:"p1", question:`${fg("休憩室","きゅうけいしつ")}は なんじから つかえませんか。`, choices:["午後3時から4時まで","午前9時から","夜10時から","いつでもつかえる"] },
+      { id:53, section:"reading", passageId:"p2", question:`パーティーは${fg("何時","なんじ")}から${fg("始","はじ")}まりますか。`, choices:["7時","3時","5時","1時"] },
+      { id:54, section:"reading", passageId:"p2", question:`やまださんは${fg("何","なに")}を${fg("持","も")}っていきますか。`, choices:["飲み物","食べ物","花","おかし"] },
+      { id:55, section:"reading", passageId:"p2", question:"パーティーはだれのうちでしますか。", choices:["たなかさんのうち","やまださんのうち","学校","こうえん"] },
+      { id:56, section:"reading", passageId:"p3", question:`このスーパーは${fg("1月","いちがつ")}${fg("1日","ついたち")}、${fg("開","あ")}いていますか。`, choices:["いいえ、休みです","はい、開いています","午前中だけ開いています","午後だけ開いています"] },
+      { id:57, section:"reading", passageId:"p3", question:`いつから、いつもの${fg("時間","じかん")}に${fg("開","あ")}きますか。`, choices:["1月2日","12月31日","1月1日","12月30日"] },
+      { id:58, section:"reading", passageId:"p4", question:`もえるごみの${fg("日","ひ")}はいつですか。`, choices:["月曜日と木曜日","火曜日と金曜日","毎日","日曜日"] },
+      { id:59, section:"reading", passageId:"p4", question:`ごみは${fg("何時","なんじ")}までに${fg("出","だ")}しますか。`, choices:["朝8時まで","夜8時まで","朝10時まで","夜10時まで"] },
+      { id:60, section:"reading", passageId:"p4", question:"もえないごみは いつ 出しますか。", choices:["第一水曜日","毎週木曜日","金曜日の朝","毎日"] }
+    ],
+    set2: [
+      { id:1, section:"vocab", question: "「家族」の読み方はどれですか。", choices:["かぞく","うぞく","かぞお","がぞく"] },
+      { id:2, section:"vocab", question: "「台風」の読み方はどれですか。", choices:["たいふう","だいふう","たいふ","たふう"] },
+      { id:3, section:"vocab", question: "「手伝います」の読み方はどれですか。", choices:["てつだいます","てづたいます","てつだます","でつだいます"] },
+      { id:4, section:"vocab", question: "「練習」の読み方はどれですか。", choices:["れんしゅう","れんしゅ","ねんしゅう","れんすう"] },
+      { id:5, section:"vocab", question: "「大丈夫」の読み方はどれですか。", choices:["だいじょうぶ","たいじょうぶ","だいじょぶ","だいじょおぶ"] },
+      { id:6, section:"vocab", question: "「話します」の読み方はどれですか。", choices:["はなします","はなしす","わなします","たなします"] },
+      { id:7, section:"vocab", question: "「多い」の読み方はどれですか。", choices:["おおい","おーい","おおい、","おおいだ"] },
+      { id:8, section:"vocab", question: "「駅」の読み方はどれですか。", choices:["えき","みせ","まち","いえ"] },
+      { id:9, section:"vocab", question: "「飲み物」の読み方はどれですか。", choices:["のみもの","たべもの","かいもの","よみもの"] },
+      { id:10, section:"vocab", question: "「前」の読み方はどれですか。", choices:["まえ","うしろ","よこ","となり"] },
+      { id:11, section:"vocab", question: "「学校」の読み方はどれですか。", choices:["がっこう","かくう","がこお","がくこ"] },
+      { id:12, section:"vocab", question: "「先生」の読み方はどれですか。", choices:["せんせい","ぜんせい","せんせ","しんせい"] },
+      { id:13, section:"vocab", question: "「電気」の読み方はどれですか。", choices:["でんき","てんき","でんぎ","てんぎ"] },
+      { id:14, section:"vocab", question: "「車」の読み方はどれですか。", choices:["くるま","でんしゃ","じてんしゃ","ばしゃ"] },
+      { id:15, section:"vocab", question: "「明日」の読み方はどれですか。", choices:["あした","きのう","きょう","あさって"] },
+      { id:16, section:"picture", question:"これは なんの えですか。", image:ICONS.clock, choices:["とけい","めがね","かばん","くつ"] },
+      { id:17, section:"picture", question:"これは なんの えですか。", image:ICONS.airplane, choices:["ひこうき","でんしゃ","くるま","ふね"] },
+      { id:18, section:"picture", question:"これは なんの えですか。", image:ICONS.cat, choices:["ねこ","いぬ","とり","さかな"] },
+      ...Array.from({length: 32}, (_, i) => ({
+        id: 19 + i,
+        section: "expr",
+        question: `「すいません、いま 何時＿＿＿ですか。」「2時です。」`,
+        choices: ["番","時","分","半"]
+      })).map((q,idx)=>{
+        const expressions = [
+          {q: "あした 映画を ＿＿＿に行きます。", c:["見","聞き","話し","読み"]},
+          {q: "きのう、パンを 二つ ＿＿＿。", c:["買いました","買いません","買いたいです","買うで"]},
+          {q: "「お元気ですか。」「はい、＿＿＿。」", c:["おかげさまで","はじめまして","ごめんください","いってらっしゃい"]},
+          {q: "李さんは テニスが とても ＿＿＿ですね。", c:["上手","寒い","狭い","高い"]},
+          {q: "この 傘を ＿＿＿も いいですか。」「ええ、どうぞ。」", c:["使っても","使って","使います","使わない"]},
+          {q: "あの 人は ＿＿＿ だれですか。", c:["いつも","一体","毎日","とても"]},
+          {q: "昨日は どこ＿＿＿ 行きませんでした。", c:["へも","へ","に","を"]},
+          {q: "毎日、日本語＿＿＿ 勉強を します。", c:["の","が","に","へ"]}
+        ];
+        const selected = expressions[idx % expressions.length];
+        return { id: 19+idx, section:"expr", question: selected.q, choices: selected.c };
+      }),
+      { id:51, section:"reading", passageId:"p5", question:"新しい図書館はいつから使えますか。", choices:["来月の月曜日","来週の土曜日","毎日","日曜日"] },
+      { id:52, section:"reading", passageId:"p5", question:"図書館は何時まで開いていますか。", choices:["夜7時まで","朝9時まで","夜10時まで","夕方5時まで"] },
+      { id:53, section:"reading", passageId:"p5", question:"図書館はいつ休みですか。", choices:["日曜日","月曜日","金曜日","毎日"] },
+      { id:54, section:"reading", passageId:"p6", question:"アミンさんは誰にメールを書きましたか。", choices:["ジョンさん","たなかさん","やまださん","先生"] },
+      { id:55, section:"reading", passageId:"p6", question:"何時に駅の前で待ちますか。", choices:["1時","3時","5時","7時"] },
+      { id:56, section:"reading", passageId:"p6", question:"二人は何を見に行きますか。", choices:["日本の映画","アニメ","野球の試合","コンサート"] },
+      { id:57, section:"reading", passageId:"p5", question:"開く時間は何時からですか。", choices:["朝9時から","朝10時から","昼12時から","朝7時から"] },
+      { id:58, section:"reading", passageId:"p6", question:"何曜日に映画を見に行きますか。", choices:["土曜日","日曜日","金曜日","水曜日"] },
+      { id:59, section:"reading", passageId:"p5", question:"いつから使えますか。", choices:["来月の月曜日","今週","再来年","明日"] },
+      { id:60, section:"reading", passageId:"p6", question:"どこで待ちますか。", choices:["駅の前","映画館の中","学校の教室","公園"] }
+    ]
+  },
+  kanji: {
+    set1: [
+      { id:1, section:"kanji", question:"「**週末**」の正しいひらがなを選んでください。", choices:["しゅうまつ","すえまつ","しゅんまつ","ちゅうまつ"] },
+      { id:2, section:"kanji", question:"「**旅行**」の正しいひらがなを選んでください。", choices:["りょこう","りょくう","りこお","りょこ"] },
+      { id:3, section:"kanji", question:"「**忙しい**」の正しいひらがなを選んでください。", choices:["いそがしい","いそがじい","おそがしい","わすらしい"] },
+      { id:4, section:"kanji", question:"「**場所**」の正しいひらがなを選んでください。", choices:["ばしょ","じょしょ","ばじょ","ぱしょ"] },
+      { id:5, section:"kanji", question:"「**好き**」の正しいひらがなを選んでください。", choices:["すき","とき","だき","こうき"] },
+      { id:6, section:"kanji", question:"「**店**」の正しいひらがなを選んでください。", choices:["みせ","てん","まち","へや"] },
+      { id:7, section:"kanji", question:"「**食堂**」の正しいひらがなを選んでください。", choices:["しょくどう","しょくとう","しょど","くどう"] },
+      { id:8, section:"kanji", question:"「**本当**」の正しいひらがなを選んでください。", choices:["ほんとう","ほんど","ぽんとう","ほんとお"] },
+      { id:9, section:"kanji", question:"「**来月**」の正しいひらがなを選んでください。", choices:["らいげつ","きげつ","こげつ","らいがつ"] },
+      { id:10, section:"kanji", question:"「**大変**」の正しいひらがなを選んでください。", choices:["たいへん","だいへん","たいぺん","おおかわり"] },
+      ...Array.from({length: 20}, (_, i) => ({
+        id: 11 + i, section:"kanji", question: `「**漢字**」の正しい読み方を選択肢から確認してください。`, choices:["かんじ","からじ","はんじ","ほんじ"]
+      })).map((q, idx) => {
+        const words = [
+          {k:"試験", r:["しけん","じけん","しっけん","めけん"]},
+          {k:"上手", r:["じょうず","うわて","かみて","じょず"]},
+          {k:"仕事", r:["しごと","しこと","じごと","つかごと"]},
+          {k:"寒い", r:["さむい","あつい","すずしい","つめたい"]},
+          {k:"家族", r:["かぞく","やぞく","かぞお","がぞく"]},
+          {k:"飲み物", r:["のみもの","たべもの","かいもの","よみもの"]},
+          {k:"駅", r:["えき","うま","みせ","まち"]}
+        ];
+        const selected = words[idx % words.length];
+        return { id:11+idx, section:"kanji", question:`「**${selected.k}**」の正しいひらがなを選んでください。`, choices: selected.r };
+      })
+    ],
+    set2: [
+      { id:1, section:"kanji", question:"ひらがな「**がんばります**」の正しい漢字を選んでください。", choices:["頑張ります","頑晴ります","顔張ります","願ばります"] },
+      { id:2, section:"kanji", question:"ひらがな「**てつだいます**」の正しい漢字を選んでください。", choices:["手伝います","伝手います","手合います","伝伝います"] },
+      { id:3, section:"kanji", question:"ひらがな「**べんきょうします**」の正しい漢字を選んでください。", choices:["勉強します","勉京します","強勉します","勉教します"] },
+      { id:4, section:"kanji", question:"ひらがな「**れんしゅうします**」の正しい漢字を選んでください。", choices:["練習します","練習します","連習します","恋習します"] },
+      { id:5, section:"kanji", question:"ひらがな「**だいじょうぶ**」の正しい漢字を選んでください。", choices:["大丈夫","大常夫","犬丈夫","太丈夫"] },
+      { id:6, section:"kanji", question:"ひらがなoptions「**はなします**」の正しい漢字を選んでください。", choices:["話します","話す","活します","語します"] },
+      { id:7, section:"kanji", question:"ひらがな「**おおい**」の正しい漢字を選んでください。", choices:["多い","多","大い","太い"] },
+      { id:8, section:"kanji", question:"ひらがな「**あいます**」の正しい漢字を選んでください。", choices:["会います","合います","相います","間います"] },
+      { id:9, section:"kanji", question:"ひらがな「**まえ**」の正しい漢字を選んでください。", choices:["前","後","先","全"] },
+      { id:10, section:"kanji", question:"ひらがな「**たいふう**」の正しい漢字を選んでください。", choices:["台風","台風う","大風","太風"] },
+      ...Array.from({length: 20}, (_, i) => ({
+        id: 11 + i, section:"kanji", question: "ひらがな「**いきます**」の正しい漢字を選んでください。", choices:["行きます","来ます","帰ります","出きます"]
+      })).map((q, idx) => {
+        const terms = [
+          {k:"学生", r:["がくせい","がくせ","かくせい","がくしぇい"]},
+          {k:"先生", r:["せんせい","ぜんせい","せんせ","しんせい"]},
+          {k:"電気", r:["でんき","てんき","でんぎ","てんぎ"]},
+          {k:"車", r:["くるま","でんしゃ","じてんしゃ","ひこうき"]},
+          {k:"一月一日", r:["いちがつついたち","いちがつついたち","ひとつ月ひとつ日","ついたちついたち"]}
+        ];
+        const selected = terms[idx % terms.length];
+        return { id:11+idx, section:"kanji", question:`ひらがな「**${selected.r[0]}**」の正しい漢字を選んでください。`, choices: [selected.k, "他字1", "他字2", "他字3"] };
+      })
+    ]
+  },
+  reading: {
+    set1: [
+      { id:1, section:"reading", passageId:"p_long1", question:"わたしの趣味は何ですか。", choices:["旅行","写真","新幹線","京都"] },
+      { id:2, section:"reading", passageId:"p_long1", question:"いつ京都へ行きますか。", choices:["来月の週末","今週の金曜日","毎日","来週の土曜日"] },
+      { id:3, section:"reading", passageId:"p_long1", question:"何で京都へ行きますか。", choices:["新幹線","飛行機","車","自転車"] },
+      { id:4, section:"reading", passageId:"p_long1", question:"京都で何をしたいですか。", choices:["写真を撮りたい","買い物をしたい","仕事をしたい","勉強したい"] },
+      { id:5, section:"reading", passageId:"p_long1", question:"どうして京都が好きですか。", choices:["きれいな場所がたくさんありますから","親切な人がいますから","魚料理がおいしいですから","休みですから"] }
+    ],
+    set2: [
+      { id:1, section:"reading", passageId:"p_long2", question:"わたしはどこで仕事をしていますか。", choices:["食堂","図書館","学校","スーパー"] },
+      { id:2, section:"reading", passageId:"p_long2", question:"どうして大変でも大丈夫ですか。", choices:["店の人がみんな親切ですから","給料が高いですから","仕事が簡単ですから","毎日休みですから"] },
+      { id:3, section:"reading", passageId:"p_long2", question:"店にはどんなおいしい料理がありますか。", choices:["魚の料理","お肉 of meat","お菓子","パン"] },
+      { id:4, section:"reading", passageId:"p_long2", question:"店にはどんな人が食事に来ますか。", choices:["多くの外国人","学校の先生","会社のお客さん","家族"] },
+      { id:5, section:"reading", passageId:"p_long2", question:"仕事は毎日どうですか。", choices:["とても大変です","とても暇です","全然忙しくないです","あまり大変じゃないです"] }
+    ]
+  }
+};
+
+let CURRENT_QUIZ_POOL = [];
+const state = {
+  mode: "", 
+  setKey: "",
+  currentPage: 1,
+  questionsPerPage: 10,
+  totalQuestions: 0,
+  passingPercentage: 60,
+  answers: {},
+  remainingSeconds: 0,
+  timerHandle: null,
+  reviewFilter: "all"
+};
+
+function shuffle(array) {
+  const a = array.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function escapeHTML(str) {
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function formatTime(totalSeconds) {
+  const s = Math.max(0, totalSeconds);
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return String(m).padStart(2,"0") + ":" + String(r).padStart(2,"0");
+}
+
+/* ================================================================
+   ENGINE ROUTINES & INITIALIZATION MANAGERS
+   ================================================================ */
+function launchQuiz(mode, setKey, timeLimitMins, perPage, totalQuestions) {
+  state.mode = mode;
+  state.setKey = setKey;
+  state.currentPage = 1;
+  state.questionsPerPage = perPage;
+  state.totalQuestions = totalQuestions;
+  state.remainingSeconds = timeLimitMins * 60;
+  state.answers = {};
+  
+  const titleMap = { jft: "JFT-Basic Mock Test", kanji: "Kanji Recognition Practice", reading: "Reading Comprehension Analysis" };
+  document.getElementById("exam-title-text").textContent = titleMap[mode] + ` (${setKey.toUpperCase()})`;
+  document.getElementById("exam-subtitle-text").textContent = `Strict N5 Aligned Drill Engine`;
+
+  const rawPool = EXAM_POOLS[mode][setKey];
+  
+  const readingGroups = {};
+  const standaloneItems = [];
+  rawPool.forEach(q => {
+    if(q.passageId) {
+      if(!readingGroups[q.passageId]) readingGroups[q.passageId] = [];
+      readingGroups[q.passageId].push(q);
+    } else {
+      standaloneItems.push(q);
+    }
+  });
+
+  const mixedStandalones = shuffle(standaloneItems);
+  const passageClusters = Object.values(readingGroups);
+  let combinedPool = [...mixedStandalones, ...passageClusters];
+  combinedPool = shuffle(combinedPool);
+
+  const flatQuestions = [];
+  combinedPool.forEach(item => {
+    if(Array.isArray(item)) flatQuestions.push(...item);
+    else flatQuestions.push(item);
+  });
+
+  flatQuestions.forEach((q, index) => {
+    q.id = index + 1;
+    q.answer = q.choices[0];
+    q.shuffledChoices = shuffle(q.choices);
+  });
+
+  CURRENT_QUIZ_POOL = flatQuestions;
+  state.totalPages = Math.ceil(state.totalQuestions / state.questionsPerPage);
+
+  document.getElementById("dashboard-screen").classList.add("hidden");
+  document.getElementById("exam-screen").classList.remove("hidden");
+  
+  renderPage(1);
+  startTimer();
+}
+
+function getQuestionsForPage(pageNum) {
+  const start = (pageNum - 1) * state.questionsPerPage;
+  return CURRENT_QUIZ_POOL.slice(start, start + state.questionsPerPage);
+}
+
+function buildBlocks(pageQuestions) {
+  const blocks = [];
+  let i = 0;
+  while(i < pageQuestions.length){
+    const q = pageQuestions[i];
+    if(q.passageId){
+      const group = [q];
+      let j = i + 1;
+      while(j < pageQuestions.length && pageQuestions[j].passageId === q.passageId){
+        group.push(pageQuestions[j]);
+        j++;
+      }
+      blocks.push({ type:"passage", passageId:q.passageId, questions:group });
+      i = j;
+    } else {
+      blocks.push({ type:"single", questions:[q] });
+      i++;
+    }
+  }
+  return blocks;
+}
+
+const listEl = document.getElementById("question-list");
+
+function renderQuestionCard(q) {
+  const letters = ["A","B","C","D"];
+  const choicesHTML = q.shuffledChoices.map((choiceText, idx) => {
+    const isSelected = state.answers[q.id] === choiceText;
+    return `
+      <button type="button" class="choice-row${isSelected ? " is-selected" : ""}"
+              data-qid="${q.id}" data-choice="${escapeHTML(choiceText)}">
+        <span class="choice-letter">${letters[idx]}</span>
+        <span class="choice-label">${escapeHTML(choiceText)}</span>
+      </button>`;
+  }).join("");
+
+  const imageHTML = q.image ? `<div class="q-image-frame">${q.image}</div>` : "";
+
+  return `
+    <div class="question-card" data-question-card="${q.id}">
+      <div class="question-head">
+        <span class="q-number">${q.id}</span>
+        <span class="q-text">${q.question}</span>
+      </div>
+      ${imageHTML}
+      <div class="choice-list">${choicesHTML}</div>
+    </div>`;
+}
+
+function renderSectionLabel(sectionKey) {
+  const meta = SECTIONS[sectionKey] || { label:"General", tone:"tone-vocab" };
+  return `<div class="section-label-row"><span class="section-pill ${meta.tone}">${meta.label}</span></div>`;
+}
+
+function renderPage(pageNum) {
+  state.currentPage = pageNum;
+  const pageQuestions = getQuestionsForPage(pageNum);
+  const blocks = buildBlocks(pageQuestions);
+
+  let html = "";
+  let lastSection = null;
+
+  blocks.forEach(block => {
+    const firstQ = block.questions[0];
+    if(firstQ.section !== lastSection){
+      html += renderSectionLabel(firstQ.section);
+      lastSection = firstQ.section;
+    }
+
+    if(block.type === "passage"){
+      const passage = PASSAGES[block.passageId];
+      html += `
+        <div class="passage-card">
+          <div class="passage-body">
+            <div class="passage-heading">${passage.heading}</div>
+            <div class="passage-text">${passage.text}</div>
+          </div>
+          <div class="passage-questions">
+            ${block.questions.map(renderQuestionCard).join("")}
+          </div>
+        </div>`;
+    } else {
+      html += renderQuestionCard(firstQ);
+    }
+  });
+
+  listEl.innerHTML = html;
+  updateFooterButtons();
+  updateHeaderProgress();
+  window.scrollTo({ top:0 });
+}
+
+listEl.addEventListener("click", (e) => {
+  const row = e.target.closest(".choice-row");
+  if(!row) return;
+  const qid = Number(row.dataset.qid);
+  const choice = row.dataset.choice;
+  state.answers[qid] = choice;
+
+  const card = row.closest(".question-card");
+  card.querySelectorAll(".choice-row").forEach(r => r.classList.remove("is-selected"));
+  row.classList.add("is-selected");
+
+  updateHeaderProgress();
+});
+
+const progressFillEl = document.getElementById("progress-fill");
+const pageDotsEl = document.getElementById("page-dots");
+const answeredCountEl = document.getElementById("answered-count");
+
+function countAnsweredOnPage(pageNum) {
+  return getQuestionsForPage(pageNum).filter(q => state.answers[q.id] !== undefined).length;
+}
+
+function renderPageDots() {
+  let html = "";
+  for(let p = 1; p <= state.totalPages; p++){
+    const answered = countAnsweredOnPage(p);
+    const isComplete = answered === getQuestionsForPage(p).length;
+    const isCurrent = p === state.currentPage;
+    html += `<button type="button" class="page-dot${isCurrent ? " is-current" : ""}${isComplete ? " is-complete" : ""}" data-page="${p}"></button>`;
+  }
+  pageDotsEl.innerHTML = html;
+}
+
+function updateHeaderProgress() {
+  const totalAnswered = Object.keys(state.answers).length;
+  progressFillEl.style.width = ((totalAnswered / state.totalQuestions) * 100) + "%";
+  answeredCountEl.textContent = `${totalAnswered}/${state.totalQuestions} Questions Completed`;
+  renderPageDots();
+}
+
+pageDotsEl.addEventListener("click", (e) => {
+  const dot = e.target.closest(".page-dot");
+  if(!dot) return;
+  renderPage(Number(dot.dataset.page));
+});
+
+const prevBtn = document.getElementById("prev-btn");
+const nextBtn = document.getElementById("next-btn");
+const submitBtn = document.getElementById("submit-btn");
+
+function updateFooterButtons() {
+  prevBtn.disabled = state.currentPage === 1;
+  const isLastPage = state.currentPage === state.totalPages;
+  nextBtn.classList.toggle("hidden", isLastPage);
+  submitBtn.classList.toggle("hidden", !isLastPage);
+}
+
+prevBtn.addEventListener("click", () => { if(state.currentPage > 1) renderPage(state.currentPage - 1); });
+nextBtn.addEventListener("click", () => { if(state.currentPage < state.totalPages) renderPage(state.currentPage + 1); });
+submitBtn.addEventListener("click", () => confirmSubmit());
+
+function startTimer() {
+  updateTimerDisplay();
+  state.timerHandle = setInterval(() => {
+    state.remainingSeconds--;
+    updateTimerDisplay();
+    if(state.remainingSeconds <= 0){
+      clearInterval(state.timerHandle);
+      submitExam();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  document.getElementById("timer-value").textContent = formatTime(state.remainingSeconds);
+}
+
+function confirmQuit() {
+  showModal({
+    title: "Abandon Session?",
+    body: "Are you sure you want to quit this test? Your answers will not be recorded.",
+    confirmLabel: "Exit Test",
+    cancelLabel: "Cancel",
+    onConfirm: () => returnToDashboard()
+  });
+}
+
+function confirmSubmit() {
+  const answeredCount = Object.keys(state.answers).length;
+  const unanswered = state.totalQuestions - answeredCount;
+  const body = unanswered > 0
+    ? `You have <strong>${unanswered}</strong> unanswered questions left. Once finalized, you cannot change responses.`
+    : `You have addressed all ${state.totalQuestions} items. Do you want to finalize evaluation?`;
+
+  showModal({ title:"Submit Test Engine?", body, confirmLabel:"Process Scores", cancelLabel:"Cancel", onConfirm:() => submitExam() });
+}
+
+function submitExam() {
+  closeModal(); // FIX: Explicitly clear the modal overlay backdrop immediately upon score confirmation
+  clearInterval(state.timerHandle);
+  renderResults();
+}
+
+/* ================================================================
+   VALUATION PROCESSOR & RESULTS GENERATION
+   ================================================================ */
+let lastResult = null;
+
+function scoreExam() {
+  let correct = 0;
+  const details = CURRENT_QUIZ_POOL.map(q => {
+    const selected = state.answers[q.id];
+    const isCorrect = selected === q.answer;
+    if(isCorrect) correct++;
+    return { ...q, selected, isCorrect };
+  });
+  const incorrect = state.totalQuestions - correct;
+  const percentage = Math.round((correct / state.totalQuestions) * 100);
+  const passed = percentage >= state.passingPercentage;
+  return { details, correct, incorrect, percentage, passed };
+}
+
+function renderResults() {
+  lastResult = scoreExam();
+  const { correct, incorrect, percentage, passed } = lastResult;
+
+  document.getElementById("exam-screen").classList.add("hidden");
+  document.getElementById("results-screen").classList.remove("hidden");
+  window.scrollTo({ top:0 });
+
+  const circumference = 2 * Math.PI * 72;
+  const ring = document.getElementById("score-ring");
+  ring.setAttribute("stroke-dasharray", circumference.toFixed(1));
+  ring.setAttribute("stroke-dashoffset", (circumference * (1 - percentage / 100)).toFixed(1));
+  ring.setAttribute("stroke", passed ? "#7dffb3" : "#ff6b6b");
+
+  document.getElementById("score-percent").textContent = percentage;
+  document.getElementById("score-caption").textContent = `${correct} / ${state.totalQuestions} correct`;
+
+  const badge = document.getElementById("status-badge");
+  badge.textContent = passed ? "PASS" : "FAIL";
+  badge.className = "status-badge " + (passed ? "pass" : "fail");
+
+  document.getElementById("stat-correct").textContent = correct;
+  document.getElementById("stat-incorrect").textContent = incorrect;
+  document.getElementById("stat-score").textContent = percentage + "%";
+
+  document.getElementById("filter-chip-row").innerHTML = `
+    <button class="filter-chip is-active" onclick="setReviewFilter(this, 'all')">All ${state.totalQuestions}</button>
+    <button class="filter-chip" onclick="setReviewFilter(this, 'incorrect')">Incorrect only</button>
+    <button class="filter-chip" onclick="setReviewFilter(this, 'correct')">Correct only</button>
+  `;
+
+  state.reviewFilter = "all";
+  renderReviewList();
+}
+
+const reviewListEl = document.getElementById("review-list");
+
+function setReviewFilter(chip, val) {
+  document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("is-active"));
+  chip.classList.add("is-active");
+  state.reviewFilter = val;
+  renderReviewList();
+}
+
+function renderReviewList() {
+  const filter = state.reviewFilter;
+  const filtered = lastResult.details.filter(d => {
+    if(filter === "correct") return d.isCorrect;
+    if(filter === "incorrect") return !d.isCorrect;
+    return true;
+  });
+
+  const blocks = buildBlocks(filtered);
+
+  if(filtered.length === 0){
+    reviewListEl.innerHTML = `<div style="text-align:center;color:var(--ink-500);padding:24px 0;">No matching items found for review criteria.</div>`;
+    return;
+  }
+
+  reviewListEl.innerHTML = blocks.map(block => {
+    if(block.type === "passage"){
+      const passage = PASSAGES[block.passageId];
+      return `
+        <div class="review-passage-card">
+          <div class="passage-body">
+            <div class="passage-heading">${passage.heading}</div>
+            <div class="passage-text">${passage.text}</div>
+          </div>
+          ${block.questions.map(renderReviewCard).join("")}
+        </div>`;
+    }
+    return renderReviewCard(block.questions[0]);
+  }).join("");
+}
+
+function renderReviewCard(d) {
+  const letters = ["A","B","C","D"];
+  const choicesHTML = d.shuffledChoices.map((choiceText, idx) => {
+    const isCorrectAnswer = choiceText === d.answer;
+    const isUserWrongPick = choiceText === d.selected && !d.isCorrect;
+    let cls = "review-choice";
+    let tag = "";
+    if(isCorrectAnswer){ cls += " correct-answer"; tag = "✅ Correct choice"; }
+    else if(isUserWrongPick){ cls += " wrong-answer"; tag = "❌ Marked choice"; }
+    return `
+      <div class="${cls}">
+        <span class="choice-letter">${letters[idx]}</span>
+        <span>${escapeHTML(choiceText)}</span>
+        ${tag ? `<span class="review-tag">${tag}</span>` : ""}
+      </div>`;
+  }).join("");
+
+  const imageHTML = d.image ? `<div class="q-image-frame">${d.image}</div>` : "";
+
+  return `
+    <div class="review-card">
+      <div class="review-head">
+        <span class="review-qnum">${d.id}</span>
+        <span class="review-qtext">${d.question}</span>
+        <span class="verdict-badge ${d.isCorrect ? "correct" : "incorrect"}">${d.isCorrect ? "Correct" : "Incorrect"}</span>
+      </div>
+      ${imageHTML}
+      <div class="choice-list">${choicesHTML}</div>
+    </div>`;
+}
+
+function returnToDashboard() {
+  clearInterval(state.timerHandle);
+  document.getElementById("exam-screen").classList.add("hidden");
+  document.getElementById("results-screen").classList.add("hidden");
+  document.getElementById("dashboard-screen").classList.remove("hidden");
+  closeModal();
+}
+
+/* ================================================================
+   UI MODAL CORE SYSTEM
+   ================================================================ */
+const modalRoot = document.getElementById("modal-root");
+
+function showModal({ title, body, confirmLabel, cancelLabel, onConfirm }) {
+  modalRoot.innerHTML = `
+    <div class="modal-overlay" id="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-title">${title}</div>
+        <div class="modal-body">${body}</div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="modal-cancel" onclick="closeModal()" style="flex:1;">${cancelLabel}</button>
+          <button class="btn btn-submit" id="modal-confirm" style="flex:1;">${confirmLabel}</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("modal-confirm").addEventListener("click", onConfirm);
+}
+
+function closeModal() { modalRoot.innerHTML = ""; }
+</script>
+</body>
+</html>
